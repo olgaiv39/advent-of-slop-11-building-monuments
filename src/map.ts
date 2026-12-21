@@ -63,6 +63,11 @@ async function loadMap() {
   if (mapLoadError) loading = undefined;
 }
 
+const routeHues:Record<string,string> = {
+  modlinska:'#9b5032', zielona:'#3d7158', winnica:'#81632e', goclaw:'#97602a', m3:'#355f89',
+};
+// Label anchors lie on the water surface in the bundled OSM snapshot.
+const vistulaAnchors:Coord[] = [[20.96335,52.299],[21.01115,52.260],[21.04069,52.235]];
 const clamp = (value:number,min:number,max:number)=>Math.max(min,Math.min(value,max));
 function fitRoute(id:string, width:number,height:number):Camera {
   const relevant = routeFeatures.filter(r=>r.properties.project===id && r.properties.kind!=='alternative');
@@ -95,18 +100,30 @@ export function mountMap(host:HTMLElement, id:string, focus:boolean) {
   const routes = svg.querySelector<SVGGElement>('.route-features')!;
   const ground = svg.querySelector<SVGGElement>('.ground')!;
   const allowed = new Set(visibleProjects().map(p=>p.id));
+  function riverLabel() {
+    if(!baseFeatures.length) return '';
+    for(const coord of vistulaAnchors) {
+      const [x,y]=projectCoord(coord);
+      const px=(x-camera.x)/camera.scale+width/2,py=(y-camera.y)/camera.scale+height/2;
+      if(px>38 && px<width-38 && py>37 && py<height-34) {
+        return `<text class="river-label" x="${rounded(px)}" y="${rounded(py)}" transform="rotate(58 ${rounded(px)} ${rounded(py)})">${l('Wisła','Vistula')}</text>`;
+      }
+    }
+    return '';
+  }
   const labels = () => baseFeatures.filter(p=>p.geometry.type==='Point').flatMap(p=> {
     if (p.geometry.type !== 'Point') return [];
     const coord = projectCoord(p.geometry.coordinates);
     const kind = p.properties.kind;
     if (kind!=='place' && !layers.existing) return [];
     const name=caption(p.properties.name);
-    const major = ['Białołęka','Targówek','Bielany','Praga-Południe','Praga-Północ','Śródmieście','Żoliborz','Gocław','Winnica'].includes(name);
+    const borough = ['Białołęka','Targówek','Bielany','Praga-Południe','Praga-Północ','Śródmieście','Żoliborz'].includes(name);
+    const major = borough || ['Gocław','Winnica'].includes(name);
     if (!major && camera.scale > (kind==='place' ? 19 : 23) && !['Kondratowicza','Młociny','Stadion Narodowy','Warszawa Wschodnia','Warszawa Żerań'].includes(name)) return [];
     if (!major && camera.scale>10 && ['Warszawa Stadion','Praga','Saska Kępa'].includes(name)) return [];
     const x=(coord[0]-camera.x)/camera.scale+width/2,y=(coord[1]-camera.y)/camera.scale+height/2;
     if (x < -180 || x > width+10 || y < 0 || y > height+10) return [];
-    return [`<g transform="translate(${rounded(x)} ${rounded(y)})" class="map-label ${kind}${major?' major':''}">${kind==='place' ? '' : kind==='metro' ? '<rect x="-3.3" y="-3.3" width="6.6" height="6.6" rx="1"/>' : '<circle r="3.1"/>'}<text x="${kind==='place'?0:7}" y="${kind==='place'?0:-6}">${escape(name)}</text></g>`];
+    return [`<g transform="translate(${rounded(x)} ${rounded(y)})" class="map-label ${kind}${borough?' borough':major?' major':''}">${kind==='place' ? '' : kind==='metro' ? '<rect x="-4" y="-4" width="8" height="8" rx="1.5"/><path d="M-2 2v-4l2 2 2-2v4" fill="none" stroke="#455962" stroke-width=".8"/>' : '<circle r="4"/><path d="M-2 -1h4m-4 2h4" fill="none" stroke="#626551" stroke-width=".7"/>'}<text x="${kind==='place'?0:7}" y="${kind==='place'?0:-6}">${escape(name)}</text></g>`];
   }).join('');
 
   function renderRoutes() {
@@ -116,13 +133,13 @@ export function mountMap(host:HTMLElement, id:string, focus:boolean) {
       const item = getProject(project ?? '');
       if (!item || (kind==='alternative' ? !layers.alternative : kind==='context' ? !layers.existing : kind==='construction' ? !layers.construction : !layers.planned)) return '';
       const name = caption(p.properties.name) || item.name;
-      const state = id && item.id!==id ? ' subdued':'';
-      const attr = `class="project-shape ${kind}${state}" style="--route:${item.color}"`;
+      const state = id ? item.id===id ? ' selected' : ' subdued' : '';
+      const attr = `class="project-shape ${kind}${state}" style="--route:${routeHues[item.id] ?? item.color}"`;
       if(p.geometry.type==='Point') {
         const [x,y]=projectCoord(p.geometry.coordinates);
         const px=(x-camera.x)/camera.scale+width/2,py=(y-camera.y)/camera.scale+height/2;
         const showName = camera.scale < 14 || kind === 'environment';
-        const marker = kind === 'environment' ? '<circle r="10"/><circle class="hub-core" r="4"/>' : kind==='context' ? '<rect x="-3" y="-3" width="6" height="6"/>' : '<circle r="3.4"/>';
+        const marker = kind === 'environment' ? '<circle r="10"/><circle class="hub-core" r="5"/><path d="M-2 0h4m-2-2v4" stroke="#fff4e3" stroke-width="1"/>' : kind==='context' ? '<rect x="-3" y="-3" width="6" height="6"/>' : '<circle r="3.4"/>';
         return `<a href="#/map/${item.id}" aria-label="${escape(name)}" ${attr} transform="translate(${rounded(px)} ${rounded(py)})"><title>${escape(name)}</title>${marker}${showName ? `<text x="9" y="-8">${escape(name)}</text>`:''}</a>`;
       }
       const d = path(p.geometry);
@@ -133,14 +150,14 @@ export function mountMap(host:HTMLElement, id:string, focus:boolean) {
         const [x,y]=projectCoord(middle);
         marker = `<path class="revision-marker" d="M0 -5 5 0 0 5 -5 0Z" transform="translate(${rounded((x-camera.x)/camera.scale+width/2)} ${rounded((y-camera.y)/camera.scale+height/2)})"/>`;
       }
-      return `<a href="#/map/${item.id}" aria-label="${escape(name)}" ${attr}><title>${escape(name)}</title><g transform="${transform}"><path class="route-area" d="${d}" vector-effect="non-scaling-stroke"/><path class="route-line" d="${d}" vector-effect="non-scaling-stroke"/></g>${marker}</a>`;
+      return `<a href="#/map/${item.id}" aria-label="${escape(name)}" ${attr}><title>${escape(name)}</title><g transform="${transform}"><path class="route-halo" d="${d}" vector-effect="non-scaling-stroke"/><path class="route-area" d="${d}" vector-effect="non-scaling-stroke"/><path class="route-line" d="${d}" vector-effect="non-scaling-stroke"/></g>${marker}</a>`;
     }).join('');
   }
 
   function draw() {
     const transform = `translate(${width/2} ${height/2}) scale(${1/camera.scale}) translate(${-camera.x} ${-camera.y})`;
     world.setAttribute('transform',transform);
-    text.innerHTML = labels();
+    text.innerHTML = riverLabel() + labels();
     routes.innerHTML = renderRoutes();
     const length = camera.scale > 15 ? 2000 : camera.scale > 6 ? 1000 : 500;
     scaleLabel.style.width = `${length/camera.scale}px`;

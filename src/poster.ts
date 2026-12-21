@@ -7,7 +7,7 @@ export async function exportPoster(project:Project, today:Date, reverse:boolean)
   canvas.width=1800; canvas.height=2300;
   const g=canvas.getContext('2d');
   if (!g) throw Error('Canvas');
-  const svg=URL.createObjectURL(new Blob([sculpture(today,project.id,'',reverse,false,false)],{type:'image/svg+xml'}));
+  const svg=URL.createObjectURL(new Blob([sculpture(today,project.id,'',reverse,false,false,true)],{type:'image/svg+xml'}));
   const image=new Image();
   try {
     image.src=svg;
@@ -31,15 +31,15 @@ export async function exportPoster(project:Project, today:Date, reverse:boolean)
     print(l('OBSERWATORIUM TRANSPORTU / WARSZAWA','TRANSPORT OBSERVATORY / WARSAW'),130,156,'27px monospace');
     print(l('Warszawa czeka.','Warsaw Is Waiting.'),120,302,'126px Georgia');
     print(project.name,130,395,'50px Georgia');
-    g.fillStyle='#222420';g.fillRect(108,457,1584,922);
-    g.drawImage(image,108,435,1584,1032);
-    g.fillStyle='#efe9dc';g.fillRect(108,1379,1584,788);
-    print(elapsedText(project.earliest.date,today),130,1514,'80px Georgia');
-    print(`${l('Pierwszy zweryfikowany zapis','First verified record')} · ${dateText(project.earliest.date)}`,130,1571,'30px monospace');
-    print(`${l('Stan','Stage')} · ${tx(names[project.stage])}`,130,1626,'38px Georgia');
-    let y=wrap(tx(project.current.text),1690,'31px sans-serif',44)+25;
+    g.drawImage(image,108,452,1584,1032);
+    g.strokeStyle='#9e8a65';g.strokeRect(108,452,1584,1032);
+    print(elapsedText(project.earliest.date,today),130,1595,'80px Georgia');
+    print(`${l('Pierwszy zweryfikowany zapis','First verified record')} · ${dateText(project.earliest.date)}`,130,1650,'30px monospace');
+    print(`${l('Stan','Stage')} · ${tx(names[project.stage])}`,130,1703,'38px Georgia');
+    let y=wrap(tx(project.current.text),1764,'31px sans-serif',44)+25;
     y=wrap(heightExplanation(),y,'33px Georgia',46)+23;
     print(`${l('Weryfikacja źródeł','Sources verified')} · ${dateText(verified)}`,130,y,'27px monospace');
+    g.beginPath();g.moveTo(130,2110);g.lineTo(1665,2110);g.stroke();
     print(localLink(`#/project/${project.id}`).replace(/^https?:\/\//,''),130,2164,'24px monospace');
     const blob = await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/png'));
     if(!blob) throw Error('PNG');

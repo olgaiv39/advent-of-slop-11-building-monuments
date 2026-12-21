@@ -4,6 +4,7 @@ export const verified = '2026-12-21';
 export const sources = {
   mod06: {name:['Studium tramwaju na Tarchomin · relacja z 2006 r.','Tarchomin tram study · contemporary reporting'],date:'2006',url:'https://www.rynek-kolejowy.pl/wiadomosci/tramwajem-na-tarchomin-najpierw-z-pragi-potem-z-mlocin-69274.html'},
   mod22: {name:['Warszawa 19115 · studium i warianty trasy','Warszawa 19115 · study and alignment options'],date:'2026-01-07',primary:true,url:'https://warszawa19115.pl/pl/-/budowa-tramwaju-na-ul-modlinskiej'},
+  mod26: {name:['TransInfo · grudniowa relacja z prac nad projektem Modlińskiej','TransInfo · December update on the Modlińska design'],date:'2026-12-03',url:'https://transinfo.pl/infotram/tramwaj-na-modlinskiej-z-opoznieniem-problem-z-deweloperami/'},
   mod11: {name:['Gazeta Białołęki · rezerwa pod torowisko','Gazeta Białołęki · provision for tram tracks'],date:'2023',url:'https://www.gazetabialoleki.pl/artykul/379%2Ctramwaj-wzdluz-modlinskiej-dlaczego-tyle-to-trwa'},
   tw25: {name:['Tramwaje Warszawskie · Raport Roczny 2025','Tramwaje Warszawskie · Annual Report 2025'],date:'2025',primary:true,url:'https://2025.raport-roczny.tw.waw.pl/inwestycje/plany-inwestycyjne-kolejne-projekty/'},
   green16: {name:['Czas Białołęki · numer 85, archiwum dzielnicy','Czas Białołęki · issue 85, district archive'],date:'2016-11',primary:true,url:'https://bialolekaarchiwum.um.warszawa.pl/uploads/pub/pages/page_1153/text_images/Czas%20Bialoleki%2085.pdf#page=1'},
@@ -27,6 +28,7 @@ export const sources = {
   goc25: {name:['Tramwaje Warszawskie · wybór oferty na dokumentację','Tramwaje Warszawskie · selection of design bid'],date:'2025-07-25',primary:true,url:'https://www.transport-publiczny.pl/wiadomosci/warszawa-tramwaj-coraz-blizej-goclawia-87752.html'},
   gocRoute: {name:['Tramwaje Warszawskie · przebieg i przystanki','Tramwaje Warszawskie · alignment and stops'],date:'2019-12-04',primary:true,url:'https://www.youtube.com/watch?v=iRpYrpNAwFE'},
   m318: {name:['Demagog · archiwalna zapowiedź oraz kontekst','Demagog · archived announcement and context'],date:'2021',url:'https://demagog.org.pl/obietnice/rozpoczecie-budowy-iii-linii-metra/'},
+  m3Rdos: {name:['RDOŚ Warszawa · obwieszczenie środowiskowe dla M3','RDOŚ Warsaw · M3 environmental proceedings notice'],date:'2026-12-08',primary:true,url:'https://www.gov.pl/web/rdos-warszawa/obwieszczenie-regionalnego-dyrektora-ochrony-srodowiska-w-warszawie-z-dnia-8-grudnia-2026-r-znak-woos-ii420382021ptdf79'},
   m3History: {name:['Metro Warszawskie · historia budowy i studia M3','Metro Warszawskie · construction history and M3 studies'],primary:true,url:'https://metro.waw.pl/o-firmie/historia-budowy-metra/'},
   m3: {name:['Metro Warszawskie · komunikaty projektu M3','Metro Warszawskie · M3 project updates'],primary:true,url:'https://metro.waw.pl/metro-warszawskie/linia-m3/aktualnosci-m3/'},
   m3Plan: {name:['Metro Warszawskie · plan rozwoju sieci','Metro Warszawskie · network development plan'],primary:true,url:'https://metro.waw.pl/wp-content/uploads/2026/02/PLAN-METRA_2.pdf'},
@@ -34,14 +36,14 @@ export const sources = {
 } satisfies Record<string,Source>;
 export type SourceId = keyof typeof sources;
 export type Fact = {text: Text; source: SourceId};
-export type MilestoneKind = 'announcement'|'study'|'design'|'approval'|'procurement'|'opening'|'revision'|'funding';
+export type MilestoneKind = 'announcement'|'study'|'design'|'approval'|'procedure'|'procurement'|'opening'|'revision'|'funding';
 export type Milestone = Fact & {date:string; kind:MilestoneKind; target?:Text};
 type Stage = 'preliminary'|'design'|'environment';
 export interface Project {
   id:string; name:string; short:string; type:'tram'|'hub'|'metro'; districts:readonly string[];
   color:string; stage:Stage; confidence:'primary'|'contemporary'|'retrospective'; revised:boolean;
   route:Fact; benefit:Fact; scope:Fact; status:Fact; earliest:Milestone; milestones:Milestone[];
-  current:Fact; length?:Fact; stops?:Fact; cost?:Fact; estimate?:Fact; warnings:Fact[];
+  current:Fact; administrative?:Fact; length?:Fact; stops?:Fact; cost?:Fact; estimate?:Fact; warnings:Fact[];
 }
 const f = (source:SourceId, pl:string, en:string):Fact => ({source,text:[pl,en]});
 const m = (date:string,kind:MilestoneKind,source:SourceId,pl:string,en:string,target?:Text):Milestone =>
@@ -60,7 +62,9 @@ export const projects: Project[] = [
       m('2022-03','study','mod22','Podpisano umowę na studium techniczno-ekonomiczne.','A technical and economic study was commissioned.'),
       m('2025-09-10','design','tw25','Zawarto umowę na projekt wstępny z opcją pozyskania decyzji środowiskowej.','A preliminary design contract included an option to obtain an environmental decision.'),
       m('2025','revision','tw25','Raport operatora wyznacza osobne okna dokumentacji i robót.','The operator’s report sets separate windows for design and works.',['2030–2033 · plan robót','2030–2033 · planned works']),
+      m('2026-12-03','revision','mod26','Według relacji TransInfo przekazanie projektu wstępnego do uzgodnień w dzielnicy Białołęka przesunięto z III kwartału 2026 r. na I kwartał 2027 r.','TransInfo reported that submission of the preliminary design to Białołęka district for review moved from Q3 2026 to Q1 2027.',['III kw. 2026 → I kw. 2027 · uzgodnienia dzielnicowe','Q3 2026 → Q1 2027 · district review']),
     ],
+    administrative:f('mod26','III kw. 2026 → I kw. 2027 · przekazanie projektu wstępnego do uzgodnień w dzielnicy Białołęka. Według relacji TransInfo zmiana dotyczy przygotowania dokumentacji. Brak potwierdzenia zmiany terminu robót.','Q3 2026 → Q1 2027 · submission of the preliminary design to Białołęka district for review. TransInfo reports a change to the design process. A change to the works schedule has not been confirmed.'),
     current:f('tw25','2030–2033 · planowane roboty. Terminu otwarcia nie podano w raporcie.','2030–2033 · planned works. The report gives no opening date.'),
     cost:f('mod22','1 470 000 zł netto · studium techniczno-ekonomiczne z 2022 r.','PLN 1,470,000 net · 2022 technical and economic study.'),
     estimate:f('schedule26','760 mln zł · szacunek zarządu przytoczony w grudniu 2026 r. Finansowania budowy nie potwierdzono.','PLN 760 million · operator management estimate reported in December 2026. Construction funding was unconfirmed.'),
@@ -119,7 +123,7 @@ export const projects: Project[] = [
       m('2025-10-23','funding','funding','Operator uwzględnił trasę w pakiecie KPO.','The operator included the route in the recovery plan package.'),
       m('2025','revision','tw25','Raport przesuwa początek okna robót z 2028 na 2027 r. względem części opisującej 2024 r.','Compared with its 2024 entry, the report brings the start of the works window forward from 2028 to 2027.',['2027–2030 · plan robót','2027–2030 · planned works']),
     ],
-    current:f('tw25','2027–2030 · planowane zamówienie i roboty. Data rozpoczęcia przewozów nie została potwierdzona.','2027–2030 · planned procurement and works. The passenger service date has not been confirmed.'),
+    current:f('schedule26','IV kw. 2027 · planowany początek robót według relacji z grudnia 2026 r. Zakończenie do 2030 r. jest warunkiem dofinansowania. Nie potwierdzono terminu otwarcia.','Q4 2027 · planned start of works in December 2026 reporting. Completion by 2030 is a funding condition. The opening date has not been confirmed.'),
     length:f('goc25','Około 3,6 km nowej trasy.','About 3.6 km of new route.'),
     stops:f('gocRoute','7 przystanków na nowym odcinku według prezentacji operatora. Pętla Gocław to projektowany kraniec.','Seven stops on the new section in the operator’s presentation. Pętla Gocław is the planned terminus.'),
     cost:f('goc25','Nieco ponad 9 mln zł brutto · wybrana oferta na dokumentację, nie na roboty.','Just over PLN 9 million gross · selected design bid, excluding construction.'),
@@ -138,7 +142,9 @@ export const projects: Project[] = [
       m('2021','announcement','m3','Komunikaty z etapu prac przedprojektowych podawały 2028 r. jako horyzont zakończenia pierwszego etapu.','Pre-design announcements gave 2028 as the horizon for completion of Stage I.',['2028 · dawne założenie zakończenia','2028 · previous completion assumption']),
       m('2024-02-23','procurement','m3','Potwierdzono wybór konsorcjum ILF i Metroprojekt do projektowania.','Selection of the ILF and Metroprojekt consortium for design was confirmed.'),
       m('2024','revision','m3','Późniejszy komunikat operatora wskazuje 2028 r. jako warunkowy start budowy, zależny od finansowania.','A later operator notice gives 2028 as a funding-dependent start date.',['2028 · możliwy start robót','2028 · possible start of works']),
+      m('2026-12-08','procedure','m3Rdos','RDOŚ ogłosił możliwość wglądu w dokumentację i składania uwag przed wydaniem decyzji środowiskowej dla etapu I.','RDOŚ announced that parties could review the documentation and make representations ahead of the Stage I environmental decision.'),
     ],
+    administrative:f('m3Rdos','8 grudnia 2026 r. RDOŚ ogłosił możliwość zapoznania się z aktami i wypowiedzenia się w postępowaniu przed wydaniem decyzji środowiskowej.','On 8 December 2026, RDOŚ announced that parties could inspect the case documents and make representations ahead of an environmental decision.'),
     current:f('m3','2028 · możliwy początek budowy przy zapewnieniu finansowania. Brak potwierdzonej daty otwarcia.','2028 · possible construction start if funding is secured. No confirmed opening date.'),
     length:f('m3','8,1 km · zakres podany dla etapu I.','8.1 km · published Stage I length.'),
     stops:f('m3','Stadion Narodowy (istniejąca stacja), Dworzec Wschodni, Mińska, Rondo Wiatraczna, Ostrobramska, Jana Nowaka-Jeziorańskiego, Gocław.','Stadion Narodowy (existing station), Dworzec Wschodni, Mińska, Rondo Wiatraczna, Ostrobramska, Jana Nowaka-Jeziorańskiego, Gocław.'),

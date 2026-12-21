@@ -43,7 +43,7 @@ export const names = {
   passenger:['Perspektywa pasażera','Passenger perspective'], sources:['Źródła i metoda','Sources & method'],
   announcement:['Zapowiedź','Announcement'], study:['Studium / analizy','Study / analysis'], design:['Projektowanie','Design'],
   preliminary:['Projekt wstępny','Preliminary design'], environment:['Przygotowanie środowiskowe','Environmental preparation'],
-  approval:['Decyzja administracyjna','Administrative decision'], procurement:['Zamówienie','Procurement'],
+  approval:['Decyzja administracyjna','Administrative decision'], procedure:['Postępowanie administracyjne','Administrative proceedings'], procurement:['Zamówienie','Procurement'],
   opening:['Otwarcie','Opening'], revision:['Zmiana harmonogramu','Schedule revision'], funding:['Finansowanie','Funding'],
   tram:['Tramwaj','Tram'], hub:['Węzeł','Interchange'], metro:['Metro','Metro'],
   primary:['Źródło pierwotne','Primary source'], contemporary:['Relacja z epoki','Contemporary reporting'], retrospective:['Relacja retrospektywna','Retrospective reporting'],

@@ -10,7 +10,7 @@ const nav = ['map','monument','timeline','passenger','sources'] as const;
 const official = 'https://advent-of-slop.quesma.com/day/11/';
 const issues = 'https://github.com/olgaiv39/advent-of-slop-11-building-monuments/issues/new';
 const districts = [...new Set(projects.flatMap(p=>p.districts))].sort();
-let chosen = projects[0]!.id, compared = '', reverse = false, replay = false;
+let chosen = projects[0]!.id, compared = '', reverse = false, replay = false, expandedMonument = false;
 let timelineProject = '', timelineKind = '', timelineYear = '';
 let mapDispose: (()=>void) | undefined;
 let currentPage = '';
@@ -55,7 +55,7 @@ function home() {
     <p class="hero-line">${l('Niektóre podróże zaczynają się na długo przed otwarciem pierwszego przystanku.','Some journeys begin long before the first stop opens.')}</p>
     <div class="actions">${action(l('Otwórz mapę','Explore the map'),'#/map')}${action(l('Zobacz pomnik','View the monument'),'#/monument',true)}</div></div>
     <figure class="hero-art"><div class="figure-head"><span>${l('Pomnik cierpliwości','Monument to patience')}</span><span>${l('Skala · lata','Scale · years')}</span></div>
-    ${sculpture(today,'','',false,false,false)}
+    ${sculpture(today,'','',false,false,false,true)}
     <figcaption><span>${l('Od pierwszych publicznych zapowiedzi','Since the first public announcements')}</span><span>${l('Stan źródeł','Sources checked')} · ${dateStamp()}</span></figcaption></figure>
   </div></section>
   <section class="entry-intro shell"><div><p class="eyebrow"><span></span>${l('Pięć inwestycji','Five projects')}</p><h2>${l('Miasto w przygotowaniu','A city in the making')}</h2></div>
@@ -107,7 +107,7 @@ function projectPage(p:Project) {
     <section class="dossier-copy"><h2>${l('Od zapowiedzi do decyzji','From announcement to decision')}</h2><ol class="events">${[p.earliest,...p.milestones].map(event=>eventRow(p,event,false)).join('')}</ol></section>
     <section class="dossier-copy"><h2>${l('Warunki i ograniczenia','Conditions and constraints')}</h2>${p.warnings.map(value=>`<p>${facts(value)}</p>`).join('')}</section>
     </div><aside class="dossier-status"><div class="status-card">${projectChip(p)}<p class="eyebrow">${waitLabel()}</p><strong class="metric">${elapsedText(p.earliest.date,today)}</strong><p>${l('Pierwszy zapis','First record')} · ${dateText(p.earliest.date)} ${source(p.earliest.source)}</p>
-    <p class="small">${tx(names[p.confidence])}</p><hr><h2>${statusLabel()}</h2><p>${facts(p.status)}</p><h2>${l('Najnowszy harmonogram','Latest schedule')}</h2><p>${facts(p.current)}</p>
+    <p class="small">${tx(names[p.confidence])}</p><hr><h2>${statusLabel()}</h2><p>${facts(p.status)}</p><h2>${l('Najnowszy harmonogram','Latest schedule')}</h2><p>${facts(p.current)}</p>${p.administrative ? `<h2>${l('Etap administracyjny','Administrative milestone')}</h2><p>${facts(p.administrative)}</p>`:''}
     <p class="small">${l('Weryfikacja źródeł','Sources checked')} · ${dateStamp()}</p><div class="actions">${action(focusMap(),mapLink(p.id))}${button('export',l('Pobierz plakat PNG','Download PNG poster'),true)}${button('share-project',l('Kopiuj link do dossier','Copy dossier link'),true)}</div><p role="status" id="feedback"></p></div></aside></div>
   </article>`;
 }
@@ -135,8 +135,10 @@ function monument() {
     <div class="monument-tools"><div class="actions">${button('angle',reverse?l('Widok pierwotny','Original angle'):l('Drugi punkt widzenia','Alternate angle'),true)}${button('replay',l('Odtwórz budowę','Replay construction'),true)}</div>
     ${filters('compare',l('Porównaj z','Compare with'),option('',l('Bez porównania','No comparison'),compared)+projects.filter(item=>item.id!==p.id).map(item=>option(item.id,item.name,compared)).join(''))}</div>
     <figure class="monument-figure"><div class="figure-head"><span>${l('Kolumny według pierwszej zapowiedzi','Columns by initial announcement')}</span><span>${l('Skala · 14 jednostek na rok','Scale · 14 units per year')}</span></div>
-    ${sculpture(today,p.id,compared,reverse,true,replay)}<figcaption>${l('Wybierz kolumnę lub nazwę poniżej.','Select a column or a project name below.')}</figcaption></figure>
-    <div class="tower-list" role="group" aria-label="${l('Wybierz kolumnę','Choose a column')}">${projects.map(item=>`<button type="button" aria-pressed="${item.id===p.id}" style="--project-color:${item.color}" data-tower="${item.id}">${item.short}</button>`).join('')}</div>
+    <div class="sculpture-viewport${expandedMonument?' is-expanded':''}" id="sculpture-viewport"${expandedMonument?' tabindex="0" role="region" aria-label="'+l('Powiększony pomnik, przewijany w poziomie','Expanded monument, scroll horizontally')+'"':''}>
+    ${sculpture(today,p.id,compared,reverse,true,replay)}</div><figcaption>${expandedMonument?l('Przesuń obraz, aby zobaczyć wszystkie kolumny.','Scroll sideways to see every column.'):l('Wybierz kolumnę lub nazwę poniżej.','Select a column or a project name below.')}</figcaption></figure>
+    <button class="quiet expand-monument" type="button" aria-controls="sculpture-viewport" aria-expanded="${expandedMonument}" data-action="expand">${expandedMonument ? l('Zmniejsz widok','Return to overview') : l('Powiększ pomnik','Expand the monument')}</button>
+    <div class="tower-list" role="group" aria-label="${l('Wybierz kolumnę','Choose a column')}">${projects.map(item=>`<button type="button" aria-pressed="${item.id===p.id}" style="--project-color:${item.color}" data-tower="${item.id}"><span>${item.short}</span><small>${item.earliest.date.slice(0,4)} · ${elapsedText(item.earliest.date,today)}</small></button>`).join('')}</div>
     <div class="monument-detail">${card(p)}${compare ? card(compare):''}</div>
     ${button('export',l('Pobierz plakat PNG','Download PNG poster'),true)}<p role="status" id="feedback"></p></div></section>`;
 }
@@ -176,6 +178,7 @@ function methods() {
 
 function render(focus='', retainScroll=false) {
   const y=scrollY;
+  const monumentX = document.getElementById('sculpture-viewport')?.scrollLeft ?? 0;
   const [view='', id=''] = location.hash.replace(/^#\/?/,'').split('/');
   const p=getProject(id);
   const requestedMap = view==='map' && !!p;
@@ -191,7 +194,10 @@ function render(focus='', retainScroll=false) {
   document.querySelector('meta[name="description"]')?.setAttribute('content',subtitle());
   const mapHost=document.getElementById('map-host');
   if(mapHost) mapDispose=mountMap(mapHost,p?.id ?? '',changingMap);
-  if(retainScroll) scrollTo(0,y);
+  if(retainScroll) {
+    scrollTo(0,y);
+    if(expandedMonument) document.getElementById('sculpture-viewport')?.scrollTo(monumentX,0);
+  }
   else if(view==='map' && currentPage==='map') scrollTo(0,y);
   else scrollTo(0,0);
   if(focus) document.querySelector<HTMLElement>(focus)?.focus({preventScroll:true});
@@ -253,6 +259,7 @@ app.addEventListener('click',async event=>{
   if(cmd==='skip'){event.preventDefault();document.getElementById('page-title')?.focus();return;}
   if(cmd==='angle') reverse=!reverse;
   else if(cmd==='replay') replay=true;
+  else if(cmd==='expand') expandedMonument=!expandedMonument;
   else if(cmd==='clear-map') clearMapFilters();
   else if(cmd==='export'||cmd==='share-project') {
     const p=getProject(currentPage==='project' ? currentItem : chosen);
