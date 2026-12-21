@@ -1,3 +1,5 @@
+import { l, localLink } from './locale';
+
 const site = 'https://advent-of-slop.quesma.com';
 
 const css = `
@@ -127,7 +129,7 @@ const button = (text: string): HTMLButtonElement => {
 // "Share", at the right end of the label: a click opens a list of the networks and "Copy link" under it. What is
 // shared is this page, under its own title.
 const share = (host: HTMLElement): [HTMLButtonElement, HTMLElement] => {
-  const opener = button('Share');
+  const opener = button(l('Udostępnij','Share'));
   opener.className = 'share';
   opener.setAttribute('aria-expanded', 'false');
   const menu = document.createElement('div');
@@ -141,30 +143,38 @@ const share = (host: HTMLElement): [HTMLButtonElement, HTMLElement] => {
     anchor.append(mark(icon), name);
     return { anchor, href };
   });
-  const copy = button('Copy link');
+  const copy = button(l('Kopiuj link','Copy link'));
   menu.append(...links.map(({ anchor }) => anchor), copy);
 
-  const address = (): string => location.origin + location.pathname;
+  const address = (): string => localLink();
   let shown = false;
   const open = (next: boolean): void => {
     shown = next;
     menu.hidden = !shown;
     opener.setAttribute('aria-expanded', String(shown));
-    copy.textContent = 'Copy link';
+    copy.textContent = l('Kopiuj link','Copy link');
     // The page may have set its title since it loaded.
     if (shown) for (const { anchor, href } of links) anchor.href = href(address(), document.title);
   };
 
   opener.addEventListener('click', () => open(!shown));
   copy.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(address());
-    copy.textContent = 'Link copied';
+    try {
+      await navigator.clipboard.writeText(address());
+      copy.textContent = l('Skopiowano link','Link copied');
+    } catch {
+      copy.textContent = l('Nie udało się skopiować','Copy unavailable');
+    }
   });
   document.addEventListener('click', (event) => {
     if (!event.composedPath().includes(host)) open(false);
   });
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') open(false);
+  });
+  window.addEventListener('warsaw-language', () => {
+    opener.textContent = l('Udostępnij','Share');
+    open(shown);
   });
   return [opener, menu];
 };
@@ -191,11 +201,17 @@ class AdventBadge extends HTMLElement {
     style.textContent = css;
     const label = document.createElement('nav');
     const door = link('day', `${site}/day/${day}/`, String(day));
-    door.setAttribute('aria-label', `Day ${day}`);
+    const entry = link('name', `${site}/day/${day}/`, name);
+    const translate = () => {
+      door.setAttribute('aria-label', l(`Dzień ${day}`,`Day ${day}`));
+      entry.textContent = l('Budowanie pomników',name);
+    };
+    translate();
+    window.addEventListener('warsaw-language', translate);
     label.append(
       link('site', `${site}/`, 'Advent of AI Slop'),
       door,
-      link('name', `${site}/day/${day}/`, name),
+      entry,
       ...share(this),
     );
     this.attachShadow({ mode: 'open' }).append(style, label);

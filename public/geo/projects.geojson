@@ -1,0 +1,780 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "project": "modlinska",
+        "kind": "preliminary",
+        "source": "mod22"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.00318,
+            52.28977
+          ],
+          [
+            21.00253,
+            52.29091
+          ],
+          [
+            20.99738,
+            52.29573
+          ],
+          [
+            20.99157,
+            52.3012
+          ],
+          [
+            20.98623,
+            52.30598
+          ],
+          [
+            20.97958,
+            52.31081
+          ],
+          [
+            20.97602,
+            52.316
+          ],
+          [
+            20.97214,
+            52.32088
+          ],
+          [
+            20.97214,
+            52.32088
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "project": "modlinska",
+        "kind": "alternative",
+        "source": "mod22",
+        "name": [
+          "Wariant wzdłuż ul. Myśliborskiej · fragment",
+          "Ul. Myśliborska option · excerpt"
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            20.98012,
+            52.30026
+          ],
+          [
+            20.97881,
+            52.30169
+          ],
+          [
+            20.97776,
+            52.30285
+          ],
+          [
+            20.97665,
+            52.30415
+          ],
+          [
+            20.97548,
+            52.30549
+          ],
+          [
+            20.97426,
+            52.30688
+          ],
+          [
+            20.97304,
+            52.30827
+          ],
+          [
+            20.97154,
+            52.30977
+          ],
+          [
+            20.96906,
+            52.31116
+          ],
+          [
+            20.96619,
+            52.3124
+          ],
+          [
+            20.96349,
+            52.31374
+          ],
+          [
+            20.96221,
+            52.31513
+          ],
+          [
+            20.96102,
+            52.31647
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "project": "modlinska",
+        "kind": "stop",
+        "source": "mod22",
+        "name": "Żerań FSO"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.00318,
+          52.28977
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "project": "modlinska",
+        "kind": "stop",
+        "source": "mod22",
+        "name": "Modlińska / al. Ryszarda Kuklińskiego"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.973,
+          52.3209
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "project": "zielona",
+        "kind": "design",
+        "source": "greenApproval"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.03441,
+            52.28308
+          ],
+          [
+            21.03578,
+            52.28341
+          ],
+          [
+            21.03578,
+            52.28341
+          ],
+          [
+            21.03846,
+            52.28412
+          ],
+          [
+            21.03911,
+            52.2843
+          ],
+          [
+            21.04026,
+            52.28461
+          ],
+          [
+            21.04115,
+            52.28483
+          ],
+          [
+            21.04186,
+            52.28504
+          ],
+          [
+            21.04268,
+            52.28527
+          ],
+          [
+            21.0436,
+            52.28552
+          ],
+          [
+            21.04601,
+            52.28618
+          ],
+          [
+            21.04658,
+            52.28634
+          ],
+          [
+            21.04779,
+            52.2866
+          ],
+          [
+            21.04812,
+            52.28662
+          ],
+          [
+            21.0482,
+            52.28752
+          ],
+          [
+            21.04826,
+            52.28828
+          ],
+          [
+            21.04854,
+            52.28914
+          ],
+          [
+            21.0492,
+            52.29
+          ],
+          [
+            21.05049,
+            52.29094
+          ],
+          [
+            21.05143,
+            52.29177
+          ],
+          [
+            21.05197,
+            52.29248
+          ],
+          [
+            21.05246,
+            52.29328
+          ],
+          [
+            21.05296,
+            52.29401
+          ],
+          [
+            21.0535,
+            52.2948
+          ],
+          [
+            21.05458,
+            52.2961
+          ],
+          [
+            21.05509,
+            52.29673
+          ],
+          [
+            21.05533,
+            52.29689
+          ],
+          [
+            21.05677,
+            52.29813
+          ],
+          [
+            21.05761,
+            52.29947
+          ],
+          [
+            21.05835,
+            52.30066
+          ],
+          [
+            21.05879,
+            52.30182
+          ],
+          [
+            21.05949,
+            52.30343
+          ],
+          [
+            21.05997,
+            52.30468
+          ],
+          [
+            21.06051,
+            52.30581
+          ],
+          [
+            21.06117,
+            52.3072
+          ],
+          [
+            21.06166,
+            52.30849
+          ],
+          [
+            21.06197,
+            52.30983
+          ],
+          [
+            21.06349,
+            52.31113
+          ],
+          [
+            21.06548,
+            52.31244
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "project": "zielona",
+        "kind": "stop",
+        "source": "greenApproval",
+        "name": "Kondratowicza"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.04869,
+          52.29208
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "project": "zielona",
+        "kind": "stop",
+        "source": "greenApproval",
+        "name": [
+          "Rejon pętli przy ul. Zaułek",
+          "Ul. Zaułek loop area"
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.0658,
+          52.3268
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "project": "winnica",
+        "kind": "environment",
+        "source": "win17",
+        "name": [
+          "Docelowa pętla Winnica",
+          "Permanent Winnica interchange"
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.9525,
+          52.3425
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "project": "winnica",
+        "kind": "context",
+        "source": "winOpening",
+        "name": [
+          "Czynny kraniec Winnica",
+          "Winnica terminus in service"
+        ]
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          20.9451,
+          52.3399
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "project": "goclaw",
+        "kind": "design",
+        "source": "gocRoute"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.0672,
+            52.24128
+          ],
+          [
+            21.0675,
+            52.2402
+          ],
+          [
+            21.0681,
+            52.2386
+          ],
+          [
+            21.0689,
+            52.2362
+          ],
+          [
+            21.0694,
+            52.2344
+          ],
+          [
+            21.0704,
+            52.2319
+          ],
+          [
+            21.0709,
+            52.2299
+          ],
+          [
+            21.071,
+            52.2275
+          ],
+          [
+            21.0717,
+            52.2262
+          ],
+          [
+            21.07194,
+            52.22505
+          ],
+          [
+            21.07504,
+            52.22571
+          ],
+          [
+            21.07736,
+            52.22605
+          ],
+          [
+            21.08052,
+            52.22615
+          ],
+          [
+            21.0828,
+            52.22598
+          ],
+          [
+            21.0851,
+            52.22593
+          ],
+          [
+            21.08794,
+            52.2257
+          ],
+          [
+            21.08996,
+            52.22539
+          ],
+          [
+            21.09269,
+            52.22498
+          ],
+          [
+            21.09535,
+            52.22441
+          ],
+          [
+            21.09779,
+            52.22396
+          ],
+          [
+            21.10065,
+            52.22315
+          ],
+          [
+            21.103,
+            52.22242
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "project": "goclaw",
+        "kind": "stop",
+        "source": "gocRoute",
+        "name": "al. Jerzego Waszyngtona"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.0672,
+          52.24128
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "project": "goclaw",
+        "kind": "stop",
+        "source": "gocRoute",
+        "name": "Pętla Gocław"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.103,
+          52.2227
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "project": "goclaw",
+        "kind": "alternative",
+        "source": "gocVariants",
+        "name": [
+          "Korytarz Saska–Egipska · wariant historyczny",
+          "Saska–Egipska corridor · historical option"
+        ]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.0611,
+            52.24005
+          ],
+          [
+            21.0619,
+            52.23825
+          ],
+          [
+            21.0627,
+            52.2362
+          ],
+          [
+            21.0639,
+            52.233
+          ],
+          [
+            21.0653,
+            52.2302
+          ],
+          [
+            21.066,
+            52.2281
+          ],
+          [
+            21.0668,
+            52.2262
+          ],
+          [
+            21.06774,
+            52.22491
+          ],
+          [
+            21.0692,
+            52.22532
+          ],
+          [
+            21.07116,
+            52.22586
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "project": "m3",
+        "kind": "design",
+        "source": "m3"
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            21.04285,
+            52.24683
+          ],
+          [
+            21.0438,
+            52.2487
+          ],
+          [
+            21.0461,
+            52.2511
+          ],
+          [
+            21.05143,
+            52.253
+          ],
+          [
+            21.0552,
+            52.2531
+          ],
+          [
+            21.0604,
+            52.25188
+          ],
+          [
+            21.0662,
+            52.24965
+          ],
+          [
+            21.0703,
+            52.24775
+          ],
+          [
+            21.07405,
+            52.24685
+          ],
+          [
+            21.0792,
+            52.2459
+          ],
+          [
+            21.0837,
+            52.24515
+          ],
+          [
+            21.0881,
+            52.2448
+          ],
+          [
+            21.0916,
+            52.2415
+          ],
+          [
+            21.09405,
+            52.2387
+          ],
+          [
+            21.09436,
+            52.23535
+          ],
+          [
+            21.09461,
+            52.22972
+          ],
+          [
+            21.09357,
+            52.22397
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "project": "m3",
+        "kind": "stop",
+        "source": "m3",
+        "name": "Stadion Narodowy"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.04285,
+          52.24683
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "project": "m3",
+        "kind": "stop",
+        "source": "m3",
+        "name": "Dworzec Wschodni"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.05143,
+          52.253
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "project": "m3",
+        "kind": "stop",
+        "source": "m3",
+        "name": "Mińska"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.07405,
+          52.24685
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "project": "m3",
+        "kind": "stop",
+        "source": "m3",
+        "name": "Rondo Wiatraczna"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.0837,
+          52.24515
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "project": "m3",
+        "kind": "stop",
+        "source": "m3",
+        "name": "Ostrobramska"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.09436,
+          52.23535
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "project": "m3",
+        "kind": "stop",
+        "source": "m3",
+        "name": "Jana Nowaka-Jeziorańskiego"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.09461,
+          52.22972
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "project": "m3",
+        "kind": "stop",
+        "source": "m3",
+        "name": "Gocław"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          21.09357,
+          52.22397
+        ]
+      }
+    }
+  ]
+}

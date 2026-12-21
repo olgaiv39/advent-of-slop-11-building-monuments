@@ -1,0 +1,5 @@
+Source: https://download.geofabrik.de/europe/poland/mazowieckie-latest.osm.pbf
+OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright
+Extract replication timestamp: 2026-12-20T21:21:20Z
+Replication sequence: 4071
+Study area: 20.900,52.187,21.148,52.385 (longitude, latitude, longitude, latitude)

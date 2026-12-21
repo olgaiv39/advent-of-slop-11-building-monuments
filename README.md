@@ -1,32 +1,27 @@
-# My Advent of AI Slop entry
+# Warszawa czeka / Warsaw Is Waiting
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+[Polska wersja](https://olgaiv39.github.io/advent-of-slop-11-building-monuments/?lang=pl) · [English edition](https://olgaiv39.github.io/advent-of-slop-11-building-monuments/?lang=en) · [Advent of AI Slop, Day 11](https://advent-of-slop.quesma.com/day/11/)
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+An independent transport observatory and architectural monument to five Warsaw projects. Compare an offline map, project dossiers, published schedule revisions and a hypothetical commuter scenario. Explore the five-column monument or download a localized PNG poster. Column height represents time since the earliest public record identified for that scope.
 
-## Publishing
+## Data
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+The [source register and methodology](https://olgaiv39.github.io/advent-of-slop-11-building-monuments/?lang=en#/sources) distinguish official operator and district records from contemporary or retrospective reporting. Key records include the [Tramwaje Warszawskie annual report](https://2025.raport-roczny.tw.waw.pl/inwestycje/plany-inwestycyjne-kolejne-projekty/), [Warszawa 19115](https://warszawa19115.pl/pl/-/budowa-tramwaju-na-ul-modlinskiej) and [Metro Warszawskie](https://metro.waw.pl/metro-warszawskie/linia-m3/aktualnosci-m3/). Sources were checked on 21 December 2026.
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
+The basemap uses [OpenStreetMap data under ODbL](https://www.openstreetmap.org/copyright), obtained from the [Geofabrik Mazowieckie extract](https://download.geofabrik.de/europe/poland.html). The source data and extraction script are available, and the same ODbL applies to the derived OSM geography stored here. Project geometries are indicative interpretations of cited public corridors. The map shows the location of the permanent Winnica interchange separately from the active terminus. Unverified sections, including the eastern tail of the Zielona Białołęka corridor and the M3 depot branch, are omitted. Designs and schedules may change between source checks. The map contains no live service feed.
 
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
-
-## More
-
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
-
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
+## Development
 
 ```sh
-pnpm install
-pnpm dev      # http://localhost:5173/
+pnpm install --frozen-lockfile
+pnpm dev
 pnpm build
 ```
+
+TypeScript and Vite serve a static site with SVG for cartography and the monument, and Canvas for PNG export. No runtime dependencies or external tile requests. Browser tests use Playwright installed in a separate tooling directory. Set `NODE_PATH` to its `node_modules` and `PLAY_URL` to the built site. Set `CAPTURE=1` for screenshots and the 1200 × 630 social preview.
+
+To add a project, register the official and archival sources in `src/data.ts`, add a stable project ID with Polish and English facts and dated citations, and add matching features in `public/geo/projects.geojson`. Keep documented stage, timing, geometry confidence and historical alternatives independent. Review the sculpture footprint and project-order labels if the number of columns changes. The offline basemap can be reproduced with `scripts/osm_extract.py` from the extract noted in `public/geo/osm-snapshot.txt`.
+
+## How it was made
+
+Codex (GPT-6) researched, wrote and implemented the atlas. The monument is original SVG geometry. Token totals were unavailable.
