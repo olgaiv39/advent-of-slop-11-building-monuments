@@ -13,7 +13,7 @@ async function main() {
   assert.deepEqual(commute(45,35,5,48),[20,80/12,80,10]);
   assert.deepEqual(commute(20,25,5,48),[-10,-40/12,-40,-5]);
   for(const p of projects) {
-    for(const fact of [p.route,p.benefit,p.scope,p.status,p.earliest,p.current,...p.milestones,...p.warnings,p.stops,p.cost,p.estimate,p.length].filter(Boolean)) {
+    for(const fact of [p.route,p.benefit,p.scope,p.status,p.earliest,p.current,p.administrative,...p.milestones,...p.warnings,p.stops,p.cost,p.estimate,p.length].filter(Boolean)) {
       assert(fact.text.every(s=>s.length>10),'localized factual claims');
       assert.match(sources[fact.source].url,/^https:\/\//);
     }
@@ -52,6 +52,7 @@ async function main() {
     await page.goto(live);
     assert.equal(await page.locator('html').getAttribute('lang'),'pl');
     await bounds(page);
+    assert.equal(await page.locator('.warsaw-skyline').count(),1);
     await shot(page,'desktop-pl');
     assert.equal(await page.locator('advent-badge').getAttribute('day'),'11');
     await page.getByRole('button',{name:'Udostępnij',exact:true}).click();
@@ -61,8 +62,12 @@ async function main() {
     await page.getByRole('link',{name:'Otwórz mapę'}).click();
     await page.locator('.ground-water').first().waitFor();
     assert(await page.locator('.ground-water').count()>0);
+    await page.locator('.river-label').getByText('Wisła',{exact:true}).waitFor();
     for(const label of ['Młociny','Kondratowicza','Stadion Narodowy','Białołęka']) await page.locator('.map-label').getByText(label,{exact:true}).first().waitFor();
     await shot(page,'map-pl');
+    await page.locator('.mini-projects a[href="#/map/m3"]').click();
+    await page.locator('.project-shape.design.selected .route-halo').waitFor();
+    await shot(page,'map-selected-pl');
     await page.locator('#district').selectOption('Targówek');
     assert.equal(await page.locator('.mini-projects a').count(),1);
     await page.locator('#map-project').selectOption('m3');
@@ -96,6 +101,9 @@ async function main() {
         assert(await page.locator('.source').count()>9);
         await bounds(page);
       }
+      await go(lang,'project/modlinska');
+      await page.locator('.status-card').getByText(lang==='pl' ? /III kw\. 2026 → I kw\. 2027/ : /Q3 2026 → Q1 2027/).waitFor();
+      await page.locator('.status-card').getByText(/2030–2033/).waitFor();
       await go(lang,'timeline');
       const total=await page.locator('.event').count();
       assert(total>=25);
@@ -108,6 +116,11 @@ async function main() {
       for(const field of ['#timeline-project','#timeline-kind','#timeline-year']) await page.locator(field).selectOption('');
       await go(lang,'monument');
       assert.equal(await page.locator('svg .tower').count(),5);
+      for(const p of projects) {
+        const column=page.locator(`svg [data-tower=${p.id}]`);
+        const height=Number(await column.getAttribute('data-height'));
+        assert.equal(height,14*monumentHeight(p.earliest.date,new Date()));
+      }
       await page.locator('button[data-tower=m3]').click();
       await page.locator('#compare').selectOption('modlinska');
       assert.equal(await page.locator('.monument-card').count(),2);
@@ -161,6 +174,20 @@ async function main() {
         }
       }
       if(w===390) {
+        await responsive.goto(`${live}?lang=en#/monument`);
+        await responsive.locator('[data-action=expand]').tap();
+        assert.equal(await responsive.locator('[data-action=expand]').getAttribute('aria-expanded'),'true');
+        const viewport=responsive.locator('#sculpture-viewport');
+        assert(await viewport.evaluate(el=>el.scrollWidth>el.clientWidth));
+        await viewport.evaluate(el=>el.scrollLeft=240);
+        await responsive.locator('[data-lang=pl]').tap();
+        assert(await viewport.evaluate(el=>el.scrollLeft>100));
+        await bounds(responsive);
+        await viewport.scrollIntoViewIfNeeded();
+        await shot(responsive,'mobile-monument-expanded');
+        await responsive.locator('[data-action=expand]').tap();
+        assert.equal(await responsive.locator('[data-action=expand]').getAttribute('aria-expanded'),'false');
+        await responsive.goto(`${live}?lang=en#/project/goclaw`);
         await responsive.locator('a[href="#/map/goclaw"]').tap();
         await responsive.locator('.project-shape.design').first().waitFor();
         const initial=Number(await responsive.locator('#map-host').getAttribute('data-scale'));

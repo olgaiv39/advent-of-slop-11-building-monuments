@@ -1,5 +1,6 @@
 import { age, monumentHeight, projects } from './data';
 import { escape, l, number } from './locale';
+import { skyline } from './skyline';
 
 export const elapsedText = (date:string, today:Date) => {
   const {years,months,approximate} = age(date,today);
@@ -11,56 +12,88 @@ export const heightExplanation = () => l(
   'Each column represents the time since a project’s first documented announcement. It is not a measure of construction delay.',
 );
 
-export function sculpture(today:Date, selected:string, compared:string, reverse:boolean, interactive:boolean, animate:boolean) {
+const grain = Array.from({length:190},(_,i) => {
+  const x = (19*i*i+71*i+9)%157;
+  const y = (11*i*i+97*i+13)%181;
+  const r = i%13===0 ? 1.15 : i%2===0 ? .46 : .23;
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="${i%3===0 ? '#f5ead2' : '#31291f'}" opacity="${i%2===0 ? '.37' : '.22'}"/>`;
+}).join('');
+
+export function sculpture(today:Date, selected:string, compared:string, reverse:boolean, interactive:boolean, animate:boolean, showSkyline=false) {
   const ordered = reverse ? [...projects].reverse() : projects;
-  const dx = reverse ? -29 : 29;
-  const label = escape(l('Pomnik z pięciu kolumn. Wysokości wynikają z udokumentowanych lat oczekiwania.','A five-column monument. Heights are based on elapsed time since documented announcements.'));
-  const grid = Array.from({length:11},(_,i) => {
-    const x = 25+i*70;
-    const y = 357 + i*12;
-    return `<path d="M${x} 351 l-140 171 M0 ${y} H760" />`;
-  }).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="sculpture" viewBox="0 0 760 495" ${interactive ? 'aria-label="'+label+'"' : 'role="img" aria-label="'+label+'"'} >
+  const depthX = reverse ? -28 : 28;
+  const base = 363;
+  const description = l('Pięć betonowych kolumn. Ich wysokości wynikają z czasu od pierwszych udokumentowanych zapowiedzi.','Five concrete columns. Their heights are based on time since the first documented announcements.');
+  const backdrop = showSkyline ? l(' W tle Pałac Kultury i Nauki, Varso Tower, Warsaw Spire i most Świętokrzyski.',' Behind them are the Palace of Culture and Science, Varso Tower, Warsaw Spire and Świętokrzyski Bridge.') : '';
+  const label = escape(description+backdrop);
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="sculpture" viewBox="0 0 760 495" role="${interactive ? 'group':'img'}" aria-label="${label}">
   <defs>
-    <linearGradient id="stone-face" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#eadcc0"/><stop offset=".42" stop-color="#bcad91"/><stop offset="1" stop-color="#756a5a"/></linearGradient>
-    <linearGradient id="stone-side" x1="0" x2="1"><stop stop-color="#6e6153"/><stop offset="1" stop-color="#423b34"/></linearGradient>
-    <linearGradient id="floor-light" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#484137"/><stop offset="1" stop-color="#222420"/></linearGradient>
-    <pattern id="aggregate" width="31" height="27" patternUnits="userSpaceOnUse"><path d="M1 4h1 M10 2h2 M16 9h1 M29 24h1 M7 22h1 M13 16h1 M24 8h1 M5 11h1 M19 22h2 M28 17h1 M25 3h1" stroke="#1b1715" stroke-width=".7" opacity=".3"/><path d="M4 13h2 M15 25h1 M22 11h3 M25 19h1" stroke="#fdf1db" stroke-width=".8" opacity=".4"/></pattern>
-    <linearGradient id="sweep"><stop stop-color="#1f211e"/><stop offset=".8" stop-color="#1f211e" stop-opacity="0"/></linearGradient>
+    <radialGradient id="exhibit-light" cx=".35" cy=".40" r=".72"><stop stop-color="#565246"/><stop offset=".58" stop-color="#393b32"/><stop offset="1" stop-color="#232620"/></radialGradient>
+    <linearGradient id="floor-light" x2="0" y2="1"><stop stop-color="#383b32"/><stop offset="1" stop-color="#20231f"/></linearGradient>
+    <linearGradient id="stone-face" x1="0" x2="1" y1="0" y2=".6"><stop stop-color="#f0e2c6"/><stop offset=".32" stop-color="#dacbb0"/><stop offset=".78" stop-color="#a79a83"/><stop offset="1" stop-color="#90846f"/></linearGradient>
+    <linearGradient id="stone-side" x2="1" y2=".65"><stop stop-color="#827563"/><stop offset=".48" stop-color="#5a5145"/><stop offset="1" stop-color="#393630"/></linearGradient>
+    <linearGradient id="stone-top" x2=".82" y2=".9"><stop stop-color="#f1e4c9"/><stop offset=".55" stop-color="#d6c6a8"/><stop offset="1" stop-color="#ae9f83"/></linearGradient>
+    <linearGradient id="plinth-edge" x2=".63" y2="1"><stop stop-color="#b0a48d"/><stop offset=".17" stop-color="#817766"/><stop offset="1" stop-color="#4f4b40"/></linearGradient>
+    <linearGradient id="plinth-top" x2=".2" y2="1"><stop stop-color="#6b6353"/><stop offset="1" stop-color="#9d8e74"/></linearGradient>
+    <linearGradient id="plinth-side" x2=".88" y2="1"><stop stop-color="#686054"/><stop offset="1" stop-color="#36362d"/></linearGradient>
+    <linearGradient id="base-occlusion" x2="0" y2="1"><stop stop-color="#28241c" stop-opacity="0"/><stop offset=".8" stop-color="#29241a" stop-opacity=".21"/><stop offset="1" stop-color="#221e16" stop-opacity=".43"/></linearGradient>
+    <linearGradient id="cast-shadow" x2="1" y2="0"><stop stop-color="#171911" stop-opacity=".82"/><stop offset="1" stop-color="#1b1b16" stop-opacity=".10"/></linearGradient>
+    <linearGradient id="brass" x2=".93" y2=".72"><stop stop-color="#90704e"/><stop offset=".30" stop-color="#bda37b"/><stop offset=".53" stop-color="#ead3a1"/><stop offset=".78" stop-color="#af8b60"/><stop offset="1" stop-color="#856644"/></linearGradient>
+    <pattern id="concrete-grain" width="157" height="181" patternUnits="userSpaceOnUse">${grain}</pattern>
+    <filter id="soft-shadow" x="-.18" y="-.45" width="1.4" height="1.9" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="3.3"/></filter>
   </defs>
-  <rect x="0" y="350" width="760" height="145" fill="url(#floor-light)" opacity=".8"/>
-  <g stroke="#c6bca2" opacity=".16" stroke-width=".75">${grid}</g><rect x="0" y="350" width="105" height="145" fill="url(#sweep)"/>
-  <path d="M36 393 L664 393 729 343 109 343Z" fill="#141614" opacity=".75"/>
-  <path d="M42 386 L652 386 705 345 95 345Z" fill="#716a58" stroke="#96846c" stroke-width=".6"/>
-  <path d="M42 386 H652 V406 H42Z M652 386 705 345 V363 L652 406Z" fill="#35352e" stroke="#776958" stroke-width=".6"/>
-  <path d="M59 394H636 M59 398H636" stroke="#b09b7b" stroke-width=".55" opacity=".48"/>
-  <g fill="#b5ac97" font-family="monospace" font-size="9" opacity=".83">
-    ${[5,10,15,20].map(year => `<path d="M35 ${365-year*14} H696" stroke="#a19783" stroke-width=".5" stroke-dasharray="2 7" opacity=".45"/><text x="21" y="${369-year*14}" text-anchor="end">${year}</text>`).join('')}
+  <rect width="760" height="495" fill="url(#exhibit-light)"/>
+  ${showSkyline ? skyline : '<path d="M0 215 Q335 158 760 201 M0 261 Q321 211 760 241" fill="none" stroke="#b6a48b" opacity=".06"/>'}
+  <path d="M0 315 L760 307 V495H0Z" fill="url(#floor-light)"/>
+  <g stroke="#b4a287" opacity=".14" stroke-width=".65">
+    <path d="M0 320l760-10 M0 346l760-12 M0 379l760-14 M0 426l760-17 M0 482l760-22"/>
+    ${Array.from({length:12},(_,i)=>`<path d="M${77+i*55} 310 L${(i-3)*111} 495"/>`).join('')}
+  </g>
+  <path d="M38 403L623 414 746 367 750 403 675 459 72 453Z" fill="#171912" filter="url(#soft-shadow)" opacity=".75"/>
+  <path d="M48 397L649 397 713 344 115 344Z" fill="url(#plinth-top)" stroke="#b1a183" stroke-width=".8"/>
+  <path d="M48 397H649V427H48Z" fill="url(#plinth-edge)" stroke="#978b73" stroke-width=".7"/>
+  <path d="M649 397L713 344V373L649 427Z" fill="url(#plinth-side)" stroke="#8e816b" stroke-width=".7"/>
+  <path d="M48 397L649 397 713 344 115 344Z M48 397H649V427H48Z M649 397L713 344V373L649 427Z" fill="url(#concrete-grain)" opacity=".53"/>
+  <path d="M45 427H651l62-51 8 4-68 55H45Z" fill="#33362d" stroke="#2b2c23"/>
+  <path d="M51 399H647L711 346 M50 424H647" stroke="#d4c199" stroke-width=".75" fill="none" opacity=".66"/>
+  <g fill="#c3bba4" font-family="monospace" font-size="9" opacity=".75">
+    ${[5,10,15,20].map(year => `<path d="M42 ${base-year*14}h12" stroke="#a89b83" stroke-width=".8"/><text x="35" y="${base+3-year*14}" text-anchor="end">${year}</text>`).join('')}
   </g>
   ${ordered.map((project,i) => {
-    const x = 83+i*115, y = 365;
-    const width = 60+(i%3)*6;
-    const height = monumentHeight(project.earliest.date,today)*14;
-    const top = y-height;
-    const isActive = selected === project.id || compared === project.id;
-    const front = `M${x} ${top}h${width}V${y}H${x}Z`;
-    const content = escape(project.name + ' · ' + elapsedText(project.earliest.date,today));
-    const action = interactive ? `role="button" tabindex="0" aria-label="${content}" aria-pressed="${selected === project.id}" data-tower="${project.id}"` : 'aria-hidden="true"';
-    return `<g ${action} class="tower${isActive ? ' tower-active':''}${animate ? ' rising':''}" style="--column-delay:${i*105}ms">
-      <path d="M${x} ${y} h${width} l${height*.26} -33 h-${width}Z" fill="#1b1b16" opacity=".40"/>
-      <path d="${front}" fill="url(#stone-face)" stroke="#d3bd96" stroke-width=".55"/>
-      <path d="${front}" fill="url(#aggregate)" opacity=".68"/>
-      <path d="M${dx>0?x+width:x} ${top}l${dx} -23v${height} l${-dx} 23Z" fill="url(#stone-side)" stroke="#a7916e" stroke-width=".5"/>
-      <path d="M${x} ${top}h${width}l${dx} -23h-${width}Z" fill="#c6b697" stroke="#e6d5ad" stroke-width=".6"/>
-      <path d="M${x+4} ${top-3}h${width-5}l${dx*.73} -17h-${width-5}Z" fill="none" stroke="#6b5e49" stroke-width=".6" opacity=".65"/>
-      <path d="M${x+5} ${top+7}v${Math.max(1,height-12)} M${x+width-5} ${top+7}v${Math.max(1,height-12)}" stroke="#c9bc9e" stroke-width="1" opacity=".45"/>
-      ${Array.from({length:Math.floor(height/31)},(_,k)=>`<path d="M${x+1} ${y-32-k*31}h${width-2}" stroke="#544b3e" stroke-width=".65" opacity=".35"/>`).join('')}
-      <path d="M${x+8} ${top+15}h${width-16}v3h-${width-16}Z" fill="${project.color}"/>
-      <path d="M${x+8} ${y-45}h${width-16}v28h-${width-16}Z" fill="#37332b" opacity=".85"/>
-      <text x="${x+width/2}" y="${y-26}" fill="#f3debc" text-anchor="middle" font-family="monospace" font-size="12">${escape(project.earliest.date.slice(0,4))}</text>
-      ${isActive ? `<path d="${front}" stroke="#f1bc86" stroke-width="1.7" fill="none"/>` : ''}
-      <text x="${x+width/2}" y="441" fill="#efe6d3" text-anchor="middle" font-family="Georgia, serif" font-size="14">${escape(project.short)}</text>
-      <text x="${x+width/2}" y="462" fill="${project.color}" text-anchor="middle" font-family="monospace" font-size="10">${escape(elapsedText(project.earliest.date,today))}</text>
+    const x = 89+i*115, width = [64,67,61,65,58][i] ?? 64;
+    const h = monumentHeight(project.earliest.date,today)*14;
+    const top = base-h;
+    const onRight = depthX>0;
+    const sideX = onRight ? x+width : x;
+    const active = selected === project.id || compared === project.id;
+    const front = `M${x} ${top}h${width}V${base}H${x}Z`;
+    const side = `M${sideX} ${top}l${depthX} -21v${h}l${-depthX} 21Z`;
+    const cap = `M${x} ${top}h${width}l${depthX} -21h-${width}Z`;
+    const date = project.earliest.date.slice(0,4);
+    const actions = interactive ? `role="button" tabindex="0" aria-label="${escape(project.name+' · '+elapsedText(project.earliest.date,today))}" aria-pressed="${selected === project.id}" data-tower="${project.id}"` : 'aria-hidden="true"';
+    return `<g ${actions} class="tower${active ? ' tower-active':''}${animate ? ' rising':''}" style="--column-delay:${i*105}ms" data-height="${h}">
+      <path d="M${x-4} ${base+5}h${width+7}l${h*.24+13} -30h-${width-5}Z" fill="url(#cast-shadow)" filter="url(#soft-shadow)" opacity=".71"/>
+      <path d="M${x-2} ${base+1}h${width+4}l${depthX} -20h-${width+2}Z" fill="#231f16" opacity=".55"/>
+      <path d="${side}" fill="url(#stone-side)" stroke="#746754" stroke-width=".55"/>
+      <path d="${front}" fill="url(#stone-face)" stroke="#b8aa8a" stroke-width=".60"/>
+      <path d="${cap}" fill="url(#stone-top)" stroke="#e1cfad" stroke-width=".65"/>
+      <path d="${side} ${front} ${cap}" fill="url(#concrete-grain)" opacity=".66"/>
+      <path d="${front}" fill="url(#base-occlusion)"/>
+      <path d="M${x+1} ${top+1}h${width-2} M${x+1} ${top+2}V${base-2}" stroke="#f6e8c8" opacity=".52" stroke-width=".72"/>
+      <path d="M${x+4} ${top-3}h${width-8}l${depthX*.74} -15h-${width-8}Z" fill="none" stroke="#796b58" stroke-width=".62" opacity=".55"/>
+      <path d="M${x+5} ${base-13}h${width-10}" stroke="#d5c3a0" opacity=".53" stroke-width=".62"/>
+      ${[.35,.67].map(f=>`<path d="M${x+1} ${base-h*f}h${width-2}" stroke="#584839" stroke-width=".70" opacity=".36"/>`).join('')}
+      <rect x="${x+7}" y="${top+11}" width="${width-14}" height="5" rx=".8" fill="#76654e"/>
+      <rect x="${x+8}" y="${top+11.5}" width="${width-16}" height="3.5" rx=".65" fill="url(#brass)"/>
+      <path d="M${x+10} ${top+13.3}h${width-20}" stroke="${project.color}" stroke-width="1.28"/>
+      <circle cx="${x+9.5}" cy="${top+13.45}" r=".72" fill="#6b5640"/><circle cx="${x+width-9.5}" cy="${top+13.45}" r=".72" fill="#6b5640"/>
+      <rect x="${x+7}" y="${base-54}" width="${width-14}" height="31" rx="1" fill="#a89b82" fill-opacity=".29" stroke="#76674e" stroke-opacity=".68" stroke-width=".56"/>
+      <path d="M${x+8} ${base-23}h${width-16}" stroke="#ded0ac" opacity=".78" stroke-width=".57"/>
+      <text x="${x+width/2+.38}" y="${base-32+.65}" fill="#f3e5c7" opacity=".7" text-anchor="middle" font-family="monospace" font-size="18" letter-spacing=".15">${date}</text>
+      <text x="${x+width/2}" y="${base-32}" fill="#433c31" text-anchor="middle" font-family="monospace" font-size="18" letter-spacing=".15">${date}</text>
+      <path class="tower-light" d="${front}" stroke="#ffdaa3" stroke-width="${active ? 1.4 : 1.3}" fill="none" opacity="${active ? .85 : 0}"/>
+      <text x="${x+width/2}" y="456" fill="#f4ebd8" text-anchor="middle" font-family="Georgia, serif" font-size="16">${escape(project.short)}</text>
+      <text x="${x+width/2}" y="477" fill="#d5bd98" text-anchor="middle" font-family="monospace" font-size="11.5">${escape(elapsedText(project.earliest.date,today))}</text>
     </g>`;
   }).join('')}
   </svg>`;

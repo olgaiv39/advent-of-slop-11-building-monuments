@@ -64,6 +64,10 @@ const css = `
     flex-direction: column;
     background: #0f3b2d;
   }
+  @media (max-width: 430px) {
+    nav { font-size: 0.7rem; }
+    a, button { padding: .38rem .45rem; }
+  }
   .menu[hidden] {
     display: none;
   }
