@@ -183,6 +183,7 @@ async function main() {
         await responsive.locator('[data-lang=pl]').tap();
         assert(await viewport.evaluate(el=>el.scrollLeft>100));
         await bounds(responsive);
+        await viewport.scrollIntoViewIfNeeded();
         await shot(responsive,'mobile-monument-expanded');
         await responsive.locator('[data-action=expand]').tap();
         assert.equal(await responsive.locator('[data-action=expand]').getAttribute('aria-expanded'),'false');

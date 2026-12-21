@@ -67,6 +67,10 @@ const routeHues:Record<string,string> = {
   modlinska:'#9b5032', zielona:'#3d7158', winnica:'#81632e', goclaw:'#97602a', m3:'#355f89',
 };
 // Label anchors lie on the water surface in the bundled OSM snapshot.
+const labelOffsets:Record<string,[number,number]> = {
+  'Winnica':[-10,16], 'Kondratowicza':[10,-10], 'Stadion Narodowy':[8,14],
+  'Praga-Południe':[-4,-11], 'Gocław':[12,-9],
+};
 const vistulaAnchors:Coord[] = [[20.96335,52.299],[21.01115,52.260],[21.04069,52.235]];
 const clamp = (value:number,min:number,max:number)=>Math.max(min,Math.min(value,max));
 function fitRoute(id:string, width:number,height:number):Camera {
@@ -123,7 +127,8 @@ export function mountMap(host:HTMLElement, id:string, focus:boolean) {
     if (!major && camera.scale>10 && ['Warszawa Stadion','Praga','Saska Kępa'].includes(name)) return [];
     const x=(coord[0]-camera.x)/camera.scale+width/2,y=(coord[1]-camera.y)/camera.scale+height/2;
     if (x < -180 || x > width+10 || y < 0 || y > height+10) return [];
-    return [`<g transform="translate(${rounded(x)} ${rounded(y)})" class="map-label ${kind}${borough?' borough':major?' major':''}">${kind==='place' ? '' : kind==='metro' ? '<rect x="-4" y="-4" width="8" height="8" rx="1.5"/><path d="M-2 2v-4l2 2 2-2v4" fill="none" stroke="#455962" stroke-width=".8"/>' : '<circle r="4"/><path d="M-2 -1h4m-4 2h4" fill="none" stroke="#626551" stroke-width=".7"/>'}<text x="${kind==='place'?0:7}" y="${kind==='place'?0:-6}">${escape(name)}</text></g>`];
+    const [labelX,labelY] = labelOffsets[name] ?? (kind==='place' ? [0,0] : [7,-6]);
+    return [`<g transform="translate(${rounded(x)} ${rounded(y)})" class="map-label ${kind}${borough?' borough':major?' major':''}">${kind==='place' ? '' : kind==='metro' ? '<rect x="-4" y="-4" width="8" height="8" rx="1.5"/><path d="M-2 2v-4l2 2 2-2v4" fill="none" stroke="#455962" stroke-width=".8"/>' : '<circle r="4"/><path d="M-2 -1h4m-4 2h4" fill="none" stroke="#626551" stroke-width=".7"/>'}<text x="${labelX}" y="${labelY}" text-anchor="${name==='Winnica'?'end':'start'}">${escape(name)}</text></g>`];
   }).join('');
 
   function renderRoutes() {
