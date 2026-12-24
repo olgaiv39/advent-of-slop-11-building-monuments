@@ -1,9 +1,8 @@
 name: Verify the Warsaw monument
 on:
-  push:
-    branches: [day11-refinement-qa]
+  workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -14,6 +13,8 @@ jobs:
       VITE_SITE_URL: https://olgaiv39.github.io/advent-of-slop-11-building-monuments
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
@@ -23,7 +24,7 @@ jobs:
       - run: pnpm build
       - name: Test the built site at the Pages subpath
         run: |
-          npm install --prefix "$RUNNER_TEMP/qa" playwright --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/qa" playwright@1.58.2 --no-audit --no-fund
           export NODE_PATH="$RUNNER_TEMP/qa/node_modules"
           export CHROME_BIN="$(command -v google-chrome)"
           if [ -z "$CHROME_BIN" ]; then
@@ -38,10 +39,11 @@ jobs:
             sleep 1
           done
           node tests/browser.cjs
-      - name: Save captures from Chromium
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add public/preview.png qa-output
-          git commit -m 'Capture the Warsaw monument in Chromium'
-          git push origin HEAD:day11-refinement-qa
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        if: always()
+        with:
+          name: day11-refinement-qa-evidence
+          path: |
+            qa-output/
+            public/preview.png
+          retention-days: 10
