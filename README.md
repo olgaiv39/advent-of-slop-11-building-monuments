@@ -25,3 +25,7 @@ To add a project, register the official and archival sources in `src/data.ts`, a
 ## How it was made
 
 Codex (GPT-6) researched, wrote and implemented the atlas. The monument and skyline are original SVG drawings. The skyline studies reference [Go To Warsaw](https://go2warsaw.pl/en/warsaw-is-soaring-the-capitals-tallest-buildings-and-their-incredible-stories-from-the-middle-ages-to-the-present-day/) and [Varso Tower](https://varso.com/en/location/amenities/stories-news/news-list/see-how-varso-tower-got-its-spire). Token totals were unavailable.
+
+## Docker
+
+Run `docker compose up --build` to serve the production build locally. See the [Docker guide](docs/docker.md) for the port, development and validation commands.
