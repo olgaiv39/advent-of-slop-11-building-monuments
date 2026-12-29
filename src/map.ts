@@ -1,14 +1,7 @@
-import { getProject, projects, type SourceId, type Text } from './data';
+import { getProject, projects, type Text } from './data';
+import { decodeGeoJSON, groundKinds, type Coord, type Feature, type MapData, type MapFile } from './geojson';
 import { escape, l, number, tx } from './locale';
 
-type Coord = [number,number];
-type Geometry =
-  | {type:'Point'; coordinates:Coord}
-  | {type:'LineString'; coordinates:Coord[]}
-  | {type:'MultiLineString'|'Polygon'; coordinates:Coord[][]}
-  | {type:'MultiPolygon'; coordinates:Coord[][][]};
-type Feature = {type:'Feature'; properties:{kind:string; project?:string; name?:string|Text; source?:SourceId}; geometry:Geometry};
-type Collection = {features:Feature[]};
 type Camera = {x:number;y:number;scale:number};
 type MapLayers = {existing:boolean; planned:boolean; construction:boolean; alternative:boolean; revisions:boolean};
 export const layers:MapLayers = {existing:true,planned:true,construction:true,alternative:false,revisions:true};
@@ -26,13 +19,13 @@ const [worldWidth, worldHeight] = projectCoord([21.148,52.187]);
 const home:Camera = {x:8250,y:11750,scale:30};
 const homeFor = (width:number):Camera => ({...home,scale:Math.min(43,Math.max(home.scale,11700/Math.max(1,width)))});
 let camera = {...home};
-let baseFeatures:Feature[] = [];
-let routeFeatures:Feature[] = [];
+let base:MapData = {features:[],complete:false};
+let routesData:MapData = {features:[],complete:false};
 let loading:Promise<void> | undefined;
 const rounded = (n:number) => n.toFixed(1);
 const point = (coord:Coord) => projectCoord(coord).map(rounded).join(' ');
 const line = (coords:Coord[],close=false) => coords.map((coord,i) => (i ? 'L':'M') + point(coord)).join(' ') + (close ? 'Z':'');
-function path(geometry:Geometry):string {
+function path(geometry:Feature['geometry']):string {
   switch(geometry.type) {
     case 'Point': return '';
     case 'LineString': return line(geometry.coordinates);
@@ -42,25 +35,26 @@ function path(geometry:Geometry):string {
   }
 }
 let baseMarkup = '';
-let mapLoadError = false;
 function caption(value:string|Text|undefined) { return !value ? '' : typeof value === 'string' ? value : tx(value); }
-async function fetchGeo(file:string):Promise<Collection> {
-  const response = await fetch(new URL(`./geo/${file}.geojson`,document.baseURI));
-  if (!response.ok) throw Error(String(response.status));
-  return await response.json() as Collection;
+async function fetchGeo(file:MapFile, previous:MapData):Promise<MapData> {
+  if (previous.complete) return previous;
+  try {
+    const response = await fetch(new URL(`./geo/${file}.geojson`,document.baseURI));
+    if (response.ok) {
+      const next = decodeGeoJSON(await response.json(),file);
+      if (next.features.length) return next;
+    }
+  } catch { /* Keep usable features from the previous load. */ }
+  return previous;
 }
 async function loadMap() {
-  const results = await Promise.allSettled([fetchGeo('basemap'),fetchGeo('projects')]);
-  const [base,routes] = results;
-  if (base?.status === 'fulfilled') {
-    baseFeatures = base.value.features;
-    const groups = ['green','water','street','artery','rail','tram','subway'];
-    baseMarkup = groups.map(kind => baseFeatures.filter(feature=>feature.properties.kind===kind).map(feature=>
+  const [nextBase,nextRoutes] = await Promise.all([fetchGeo('basemap',base),fetchGeo('projects',routesData)]);
+  if (nextBase!==base) {
+    base = nextBase;
+    baseMarkup = groundKinds.map(kind => base.features.filter(feature=>feature.properties.kind===kind).map(feature=>
       `<path class="ground-${kind}" d="${path(feature.geometry)}" fill-rule="evenodd" vector-effect="non-scaling-stroke"/>`).join('')).join('');
   }
-  if (routes?.status === 'fulfilled') routeFeatures = routes.value.features;
-  mapLoadError = !baseFeatures.length || !routeFeatures.length;
-  if (mapLoadError) loading = undefined;
+  routesData = nextRoutes;
 }
 
 const routeHues:Record<string,string> = {
@@ -74,12 +68,17 @@ const labelOffsets:Record<string,[number,number]> = {
 const vistulaAnchors:Coord[] = [[20.96335,52.299],[21.01115,52.260],[21.04069,52.235]];
 const clamp = (value:number,min:number,max:number)=>Math.max(min,Math.min(value,max));
 function fitRoute(id:string, width:number,height:number):Camera {
-  const relevant = routeFeatures.filter(r=>r.properties.project===id && r.properties.kind!=='alternative');
-  const p = relevant.flatMap(feature => feature.geometry.type==='Point' ? [projectCoord(feature.geometry.coordinates)] :
-    feature.geometry.type==='LineString' ? feature.geometry.coordinates.map(projectCoord):[]);
-  if (!p.length) return {...home};
-  const xs=p.map(c=>c[0]), ys=p.map(c=>c[1]);
-  const right=Math.max(...xs),left=Math.min(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
+  let left=Infinity, right=-Infinity, top=Infinity, bottom=-Infinity;
+  for (const feature of routesData.features) {
+    if (feature.properties.project!==id || feature.properties.kind==='alternative') continue;
+    const g=feature.geometry;
+    const parts=g.type==='Point'?[[g.coordinates]]:g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+    for (const part of parts) for (const coord of part) {
+      const [x,y]=projectCoord(coord);
+      left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+    }
+  }
+  if (left===Infinity) return {...home};
   return {x:(left+right)/2,y:(top+bottom)/2,scale:clamp(Math.max((right-left)/Math.max(120,width-140),(bottom-top)/Math.max(160,height-150),4),4,30)};
 }
 
@@ -94,6 +93,8 @@ export function mountMap(host:HTMLElement, id:string, focus:boolean) {
   const svg = host.querySelector<SVGSVGElement>('svg')!;
   const scaleLabel = host.querySelector<HTMLElement>('.map-scale')!;
   const notice = host.querySelector<HTMLElement>('.map-notice')!;
+  const message = notice.querySelector<HTMLElement>('[role=status]')!;
+  const retry = notice.querySelector<HTMLButtonElement>('[data-map=retry]')!;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let width = 1,height = 1, frame = 0, destroyed = false;
   const inOverview = !id && camera.x===home.x && camera.y===home.y;
@@ -105,7 +106,7 @@ export function mountMap(host:HTMLElement, id:string, focus:boolean) {
   const ground = svg.querySelector<SVGGElement>('.ground')!;
   const allowed = new Set(visibleProjects().map(p=>p.id));
   function riverLabel() {
-    if(!baseFeatures.length) return '';
+    if(!base.features.length) return '';
     for(const coord of vistulaAnchors) {
       const [x,y]=projectCoord(coord);
       const px=(x-camera.x)/camera.scale+width/2,py=(y-camera.y)/camera.scale+height/2;
@@ -115,7 +116,7 @@ export function mountMap(host:HTMLElement, id:string, focus:boolean) {
     }
     return '';
   }
-  const labels = () => baseFeatures.filter(p=>p.geometry.type==='Point').flatMap(p=> {
+  const labels = () => base.features.filter(p=>p.geometry.type==='Point').flatMap(p=> {
     if (p.geometry.type !== 'Point') return [];
     const coord = projectCoord(p.geometry.coordinates);
     const kind = p.properties.kind;
@@ -127,12 +128,13 @@ export function mountMap(host:HTMLElement, id:string, focus:boolean) {
     if (!major && camera.scale>10 && ['Warszawa Stadion','Praga','Saska Kępa'].includes(name)) return [];
     const x=(coord[0]-camera.x)/camera.scale+width/2,y=(coord[1]-camera.y)/camera.scale+height/2;
     if (x < -180 || x > width+10 || y < 0 || y > height+10) return [];
-    const [labelX,labelY] = labelOffsets[name] ?? (kind==='place' ? [0,0] : [7,-6]);
+    const offset = Object.hasOwn(labelOffsets,name) ? labelOffsets[name] : undefined;
+    const [labelX,labelY] = offset ?? (kind==='place' ? [0,0] : [7,-6]);
     return [`<g transform="translate(${rounded(x)} ${rounded(y)})" class="map-label ${kind}${borough?' borough':major?' major':''}">${kind==='place' ? '' : kind==='metro' ? '<rect x="-4" y="-4" width="8" height="8" rx="1.5"/><path d="M-2 2v-4l2 2 2-2v4" fill="none" stroke="#455962" stroke-width=".8"/>' : '<circle r="4"/><path d="M-2 -1h4m-4 2h4" fill="none" stroke="#626551" stroke-width=".7"/>'}<text x="${labelX}" y="${labelY}" text-anchor="${name==='Winnica'?'end':'start'}">${escape(name)}</text></g>`];
   }).join('');
 
   function renderRoutes() {
-    const active = routeFeatures.filter(p=>p.properties.project && allowed.has(p.properties.project));
+    const active = routesData.features.filter(p=>p.properties.project && allowed.has(p.properties.project));
     return active.slice().sort((a,b)=>Number(a.properties.project===id)-Number(b.properties.project===id)).map(p=>{
       const {project,kind} = p.properties;
       const item = getProject(project ?? '');
@@ -196,15 +198,24 @@ export function mountMap(host:HTMLElement, id:string, focus:boolean) {
   });
   resize.observe(svg);
   ground.innerHTML = baseMarkup;
-  loading ??= loadMap();
-  void loading.then(()=>{
-    if (destroyed) return;
-    ground.innerHTML = baseMarkup;
-    notice.hidden = !mapLoadError;
-    notice.textContent = l('Nie udało się wczytać warstwy mapy. Lista inwestycji i źródła są dostępne poniżej.','A map layer could not load. The project list and sources remain available.');
-    draw();
-    if (focus && id) move(fitRoute(id,width,height),true);
-  });
+  function refreshData(refocus:boolean) {
+    retry.disabled = true;
+    loading ??= loadMap().finally(()=>{loading=undefined;});
+    void loading.then(()=>{
+      if (destroyed) return;
+      ground.innerHTML = baseMarkup;
+      notice.hidden = base.complete && routesData.complete;
+      const missing = Number(!base.features.length)+Number(!routesData.features.length);
+      if (notice.hidden) message.textContent = '';
+      else if (missing===2) message.textContent = l('Nie udało się wczytać danych mapy. Lista inwestycji i źródła są dostępne poniżej.','Map data could not load. The project list and sources remain available.');
+      else if (missing===1) message.textContent = l('Nie udało się wczytać warstwy mapy. Lista inwestycji i źródła są dostępne poniżej.','A map layer could not load. The project list and sources remain available.');
+      else message.textContent = l('Część danych mapy jest niedostępna. Wyświetlamy poprawnie wczytane elementy.','Some map features could not load. The available features are shown.');
+      retry.disabled = false;
+      draw();
+      if (refocus && id) move(fitRoute(id,width,height),true);
+    });
+  }
+  refreshData(focus);
 
   svg.addEventListener('wheel',event=>{
     if (!event.ctrlKey && document.activeElement!==svg) return;
@@ -256,6 +267,7 @@ export function mountMap(host:HTMLElement, id:string, focus:boolean) {
     if(command==='in') zoom(.74);
     if(command==='out') zoom(1.35);
     if(command==='reset') move(homeFor(width),true);
+    if(command==='retry') refreshData(!routesData.features.some(p=>p.properties.project===id && p.properties.kind!=='alternative'));
   },options);
   return ()=>{destroyed=true;controller.abort();resize.disconnect();cancelAnimationFrame(frame);};
 }
