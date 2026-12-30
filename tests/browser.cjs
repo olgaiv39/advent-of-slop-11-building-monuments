@@ -198,6 +198,37 @@ async function main() {
       }
       await responsive.close();
     }
+    const recovering=await browser.newPage({locale:'en-GB',viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
+    watch(recovering);
+    const basemap=JSON.parse(await fs.readFile('public/geo/basemap.geojson','utf8'));
+    let corrected=false, groundRequests=0, projectRequests=0;
+    await recovering.route('**/geo/*.geojson',async request=>{
+      if(request.request().url().endsWith('/basemap.geojson')){
+        groundRequests++;
+        await request.fulfill({json:basemap});
+      }else{
+        projectRequests++;
+        await request.fulfill({json:corrected?route:{type:'FeatureCollection',features:[null,{properties:null}]}});
+      }
+    });
+    await recovering.goto(live+'?lang=en#/map');
+    await recovering.getByText('A map layer could not load.',{exact:false}).waitFor();
+    assert.ok(await recovering.locator('.ground-water').count());
+    assert.equal(await recovering.locator('.project-shape').count(),0);
+    assert.equal(await recovering.locator('.mini-projects a').count(),5);
+    await bounds(recovering);
+    await recovering.evaluate(()=>{window.mapRecoveryDocument=true;});
+    corrected=true;
+    await recovering.getByRole('button',{name:'Retry map'}).tap();
+    await recovering.locator('.project-shape.design').first().waitFor();
+    await recovering.locator('.map-notice').waitFor({state:'hidden'});
+    assert.equal(await recovering.evaluate(()=>window.mapRecoveryDocument),true);
+    assert.deepEqual([groundRequests,projectRequests],[1,2]);
+    await recovering.locator('.mini-projects a[href="#/map/m3"]').tap();
+    await recovering.locator('.project-shape.selected').first().waitFor();
+    assert.deepEqual([groundRequests,projectRequests],[1,2]);
+    await recovering.close();
+
     const preview=await browser.newPage({locale:'pl-PL',viewport:{width:1200,height:630},reducedMotion:'reduce'});
     await preview.goto(live+'?lang=pl');
     if(capture) png(await preview.screenshot({path:'public/preview.png'}),[1200,630]);
