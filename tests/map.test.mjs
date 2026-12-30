@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { after, test } from 'node:test';
 import { createServer } from 'vite';
@@ -16,9 +17,14 @@ const vite=await createServer({server:{middlewareMode:true,watch:null,ws:false,h
   optimizeDeps:{noDiscovery:true,include:[]},appType:'custom'});
 after(()=>vite.close());
 const {decodeGeoJSON}=await vite.ssrLoadModule('/src/geojson.ts');
+const {retainMapData,releaseDigests}=await vite.ssrLoadModule('/src/map-data.ts');
 const {age, monumentHeight, commute, projects, sources}=await vite.ssrLoadModule('/src/data.ts');
-const baseBundle=JSON.parse(await readFile(new URL('../public/geo/basemap.geojson',import.meta.url),'utf8'));
-const projectBundle=JSON.parse(await readFile(new URL('../public/geo/projects.geojson',import.meta.url),'utf8'));
+const datasetBytes={
+  basemap:await readFile(new URL('../public/geo/basemap.geojson',import.meta.url)),
+  projects:await readFile(new URL('../public/geo/projects.geojson',import.meta.url)),
+};
+const baseBundle=JSON.parse(datasetBytes.basemap);
+const projectBundle=JSON.parse(datasetBytes.projects);
 
 const point=[21.02,52.28],second=[21.04,52.29];
 const marker={type:'Feature',properties:{kind:'place',name:'Białołęka'},geometry:{type:'Point',coordinates:point}};
@@ -48,6 +54,7 @@ test('original project facts, sources, dates and commute calculations remain val
 
 test('both bundled FeatureCollections validate without changing any record or order',()=>{
   for(const [file,bundle,count] of [['basemap',baseBundle,42],['projects',projectBundle,21]]){
+    assert.equal(createHash('sha256').update(datasetBytes[file]).digest('hex'),releaseDigests[file]);
     const decoded=decodeGeoJSON(bundle,file);
     assert.equal(decoded.complete,true);
     assert.equal(decoded.features.length,count);
@@ -126,6 +133,10 @@ function host(){
 }
 let sequence=0;
 const fresh=()=>vite.ssrLoadModule('/src/map.ts?scenario='+ ++sequence);
+async function settled(map){
+  for(let turn=0;map.retry.disabled&&turn<2000;turn++)await flush();
+  assert.equal(map.retry.disabled,false,'map data request settled');
+}
 function fixture(payloads) {
   const calls=[];
   globalThis.fetch=async url=>{
@@ -133,7 +144,8 @@ function fixture(payloads) {
     calls.push(key);
     const payload=await payloads[key];
     if(payload instanceof Error)throw payload;
-    return {ok:true,json:async()=>payload};
+    const bundled=payload===(key==='basemap'?baseBundle:projectBundle);
+    return new Response(bundled?datasetBytes[key]:JSON.stringify(payload));
   };
   return calls;
 }
@@ -146,14 +158,14 @@ for(const failed of ['basemap','projects']){
     const app=await fresh(),map=host();
     const dispose=app.mountMap(map.el,'m3',true);
     try {
-      await flush();
+      await settled(map);
       assert.equal(map.notice.hidden,false);
       assert.match(map.status.textContent,/project list and sources remain available/);
       assert.equal(map.ground.innerHTML.includes('ground-water'),failed!=='basemap');
       assert.equal(map.routes.innerHTML.includes('#/map/m3'),failed!=='projects');
       assert.ok(Number.isFinite(Number(map.el.dataset.scale)));
       payloads[failed]=failed==='basemap'?baseBundle:projectBundle;
-      map.el.click('retry');await flush();
+      map.el.click('retry');await settled(map);
       assert.equal(map.notice.hidden,true);
       assert.match(map.ground.innerHTML,/ground-water/);
       assert.match(map.routes.innerHTML,/project-shape design selected/);
@@ -167,21 +179,21 @@ test('both layers can fail, retry as mixed data, and retain usable features on s
   const calls=fixture(payloads), app=await fresh(),map=host();
   const dispose=app.mountMap(map.el,'',false);
   try{
-    await flush();
+    await settled(map);
     assert.equal(map.notice.hidden,false);
     assert.match(map.status.textContent,/^Map data could not load/);
     assert.equal(map.ground.innerHTML,'');
     assert.equal(map.routes.innerHTML,'');
     payloads.basemap=collection({...marker,properties:{kind:'place',name:'constructor'}},null);
     payloads.projects=collection(route,null);
-    map.el.click('retry');await flush();
+    map.el.click('retry');await settled(map);
     assert.match(map.status.textContent,/Some map features could not load/);
     map.el.click('in');map.el.click('in');map.el.click('in');
     assert.match(map.svg.children['.place-labels'].innerHTML,/>constructor<\/text>/);
     assert.match(map.routes.innerHTML,/#\/map\/m3/);
     const markup=map.routes.innerHTML;
     payloads.projects={};
-    map.el.click('retry');await flush();
+    map.el.click('retry');await settled(map);
     assert.equal(map.routes.innerHTML,markup);
     assert.deepEqual(calls,['basemap','projects','basemap','projects','basemap','projects']);
   }finally{dispose();}
@@ -198,7 +210,7 @@ test('concurrent mounts share the load and disposed views cannot draw or keep li
   try{
     assert.deepEqual(calls,['basemap','projects']);
     sendRoutes(projectBundle);
-    await flush();
+    await settled(current);
     assert.equal(old.ground.innerHTML,'');assert.equal(old.routes.innerHTML,'');
     assert.match(current.routes.innerHTML,/#\/map\/m3/);
     assert.doesNotMatch(current.routes.innerHTML,/#\/map\/winnica|NaN|Infinity/);
@@ -208,9 +220,53 @@ test('concurrent mounts share the load and disposed views cannot draw or keep li
     assert.equal(current.el.dataset.scale,before);
     const disposeRemount=app.mountMap(current.el,'',false);
     try{
-      await flush();current.el.click('in');
+      await settled(current);current.el.click('in');
       assert.equal(Number(current.el.dataset.scale),Math.max(2,Number(before)*.74));
       assert.equal(calls.length,2);
     }finally{disposeRemount();}
   }finally{disposeCurrent();}
+});
+
+test('first usable partial keeps feature order and isolates exact rendering duplicates',()=>{
+  const rich={...route,metadata:'ignored by the map'};
+  const otherSource={...route,properties:{...route.properties,source:'m3History'}};
+  const partial=decodeGeoJSON(collection(route,rich,otherSource,null),'projects');
+  assert.deepEqual(retainMapData(empty,partial,false),{features:[route,otherSource],complete:false});
+});
+
+test('smaller, larger and clean-looking unverified retries cannot replace the last usable layer',()=>{
+  const next={...route,properties:{...route.properties,name:'Next'}};
+  const extra={...route,properties:{...route.properties,name:'Extra'}};
+  const initial=retainMapData(empty,decodeGeoJSON(collection(next,route,null),'projects'),false);
+  for(const payload of [collection(route,null),collection(route,extra,next,null),collection(extra),null,collection()]){
+    const decoded=decodeGeoJSON(payload,'projects');
+    assert.equal(retainMapData(initial,decoded,false),initial);
+    assert.deepEqual(initial.features,[next,route]);
+  }
+});
+
+test('the byte-verified snapshot replaces a larger partial with intentional removals',async()=>{
+  const extras=Array.from({length:3},(_,i)=>({...route,properties:{...route.properties,name:'Extra '+i}}));
+  const payloads={basemap:baseBundle,projects:collection(...projectBundle.features,...extras,null)};
+  const calls=fixture(payloads), app=await fresh(),map=host();
+  const dispose=app.mountMap(map.el,'',false);
+  try{
+    await settled(map);
+    assert.match(map.routes.innerHTML,/Extra 2/);
+    const saved=map.routes.innerHTML;
+    const ground=map.ground.innerHTML;
+    payloads.projects=new Error('Disconnected');
+    map.el.click('retry');await settled(map);
+    assert.equal(map.routes.innerHTML,saved);
+    payloads.projects=collection(...projectBundle.features);
+    map.el.click('retry');await settled(map);
+    assert.equal(map.routes.innerHTML,saved,'same features encoded differently are not the release bytes');
+    assert.equal(map.notice.hidden,false);
+    payloads.projects=projectBundle;
+    map.el.click('retry');await settled(map);
+    assert.equal(map.notice.hidden,true);
+    assert.doesNotMatch(map.routes.innerHTML,/Extra [0-2]/);
+    assert.equal(map.ground.innerHTML,ground);
+    assert.deepEqual(calls,['basemap','projects','projects','projects','projects']);
+  }finally{dispose();}
 });

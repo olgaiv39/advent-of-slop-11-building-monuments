@@ -1,5 +1,6 @@
 import { getProject, projects, type Text } from './data';
-import { decodeGeoJSON, groundKinds, type Coord, type Feature, type MapData, type MapFile } from './geojson';
+import { groundKinds, type Coord, type Feature, type MapData } from './geojson';
+import { fetchGeo } from './map-data';
 import { escape, l, number, tx } from './locale';
 
 type Camera = {x:number;y:number;scale:number};
@@ -36,17 +37,6 @@ function path(geometry:Feature['geometry']):string {
 }
 let baseMarkup = '';
 function caption(value:string|Text|undefined) { return !value ? '' : typeof value === 'string' ? value : tx(value); }
-async function fetchGeo(file:MapFile, previous:MapData):Promise<MapData> {
-  if (previous.complete) return previous;
-  try {
-    const response = await fetch(new URL(`./geo/${file}.geojson`,document.baseURI));
-    if (response.ok) {
-      const next = decodeGeoJSON(await response.json(),file);
-      if (next.features.length) return next;
-    }
-  } catch { /* Keep usable features from the previous load. */ }
-  return previous;
-}
 async function loadMap() {
   const [nextBase,nextRoutes] = await Promise.all([fetchGeo('basemap',base),fetchGeo('projects',routesData)]);
   if (nextBase!==base) {
@@ -209,7 +199,7 @@ export function mountMap(host:HTMLElement, id:string, focus:boolean) {
       if (notice.hidden) message.textContent = '';
       else if (missing===2) message.textContent = l('Nie udało się wczytać danych mapy. Lista inwestycji i źródła są dostępne poniżej.','Map data could not load. The project list and sources remain available.');
       else if (missing===1) message.textContent = l('Nie udało się wczytać warstwy mapy. Lista inwestycji i źródła są dostępne poniżej.','A map layer could not load. The project list and sources remain available.');
-      else message.textContent = l('Część danych mapy jest niedostępna. Wyświetlamy poprawnie wczytane elementy.','Some map features could not load. The available features are shown.');
+      else message.textContent = l('Część danych mapy jest niedostępna. Wyświetlamy pierwszą poprawnie wczytaną wersję każdej niepełnej warstwy.','Some map features could not load. Each incomplete layer shows its first usable version.');
       retry.disabled = false;
       draw();
       if (refocus && id) move(fitRoute(id,width,height),true);

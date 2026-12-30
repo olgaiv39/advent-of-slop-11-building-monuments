@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const { chromium } = require('playwright');
+const mapRetry = require('./map-retry.cjs');
 
 const live = process.env.PLAY_URL || 'http://127.0.0.1:4173/advent-of-slop-11-building-monuments/';
 const capture = process.env.CAPTURE === '1';
@@ -18,7 +19,8 @@ async function main() {
       assert.match(sources[fact.source].url,/^https:\/\//);
     }
   }
-  const route=JSON.parse(await fs.readFile('public/geo/projects.geojson','utf8'));
+  const datasets={projects:await fs.readFile('public/geo/projects.geojson'),basemap:await fs.readFile('public/geo/basemap.geojson')};
+  const route=JSON.parse(datasets.projects);
   assert.equal(new Set(route.features.map(f=>f.properties.project)).size,5);
   for(const f of route.features) {
     const coords=f.geometry.type==='Point'?[f.geometry.coordinates]:f.geometry.coordinates;
@@ -46,6 +48,8 @@ async function main() {
     assert.deepEqual([bytes.readUInt32BE(16),bytes.readUInt32BE(20)],size);
   }
   try{
+    for(const viewport of [{width:1440,height:900},{width:390,height:844}])
+      await mapRetry(browser,live,viewport,datasets);
     const page=await browser.newPage({locale:'pl-PL',viewport:{width:1440,height:900},reducedMotion:'reduce'});
     watch(page);
     const go=(lang,path='')=>page.goto(`${live}?lang=${lang}#/${path}`);
@@ -200,15 +204,15 @@ async function main() {
     }
     const recovering=await browser.newPage({locale:'en-GB',viewport:{width:390,height:844},hasTouch:true,reducedMotion:'reduce'});
     watch(recovering);
-    const basemap=JSON.parse(await fs.readFile('public/geo/basemap.geojson','utf8'));
     let corrected=false, groundRequests=0, projectRequests=0;
     await recovering.route('**/geo/*.geojson',async request=>{
       if(request.request().url().endsWith('/basemap.geojson')){
         groundRequests++;
-        await request.fulfill({json:basemap});
+        await request.fulfill({contentType:'application/geo+json',body:datasets.basemap});
       }else{
         projectRequests++;
-        await request.fulfill({json:corrected?route:{type:'FeatureCollection',features:[null,{properties:null}]}});
+        if(corrected)await request.fulfill({contentType:'application/geo+json',body:datasets.projects});
+        else await request.fulfill({json:{type:'FeatureCollection',features:[null,{properties:null}]}});
       }
     });
     await recovering.goto(live+'?lang=en#/map');
